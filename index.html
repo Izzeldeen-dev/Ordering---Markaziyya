@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة إدخال الطلبات</title>
+<style>
+  :root{
+    --maroon:#6e1f3f; --maroon-dark:#561631; --ink:#2c2c2a; --muted:#6b6b66;
+    --line:#e4e1d8; --bg:#f4f2ec; --card:#ffffff; --ok:#1d7a4d; --ok-bg:#e6f4ec;
+    --err:#a32d2d; --err-bg:#fcebeb;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:"Segoe UI",Tahoma,Arial,sans-serif; background:var(--bg); color:var(--ink); line-height:1.5;}
+  .topbar{background:var(--maroon); color:#fff; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;}
+  .topbar h1{font-size:18px; margin:0; font-weight:600;}
+  .topbar .stat{font-size:13px; opacity:.9;}
+  .conn{font-size:12px; padding:3px 10px; border-radius:20px; background:rgba(255,255,255,.18);}
+  .conn.ok{background:#2e7d4f;} .conn.bad{background:#b23b3b;}
+  .layout{display:grid; grid-template-columns:1.1fr 1fr; gap:18px; max-width:1180px; margin:0 auto; padding:18px;}
+  @media (max-width:860px){ .layout{grid-template-columns:1fr;} }
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px;}
+  .panel h2{font-size:15px; margin:0 0 12px; font-weight:600; color:var(--maroon);}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .field{margin-bottom:10px;}
+  .field label{display:block; font-size:12px; color:var(--muted); margin-bottom:4px;}
+  input,select,textarea{width:100%; padding:8px 10px; font-size:14px; font-family:inherit; border:1px solid #cfccc2; border-radius:7px; background:#fff; color:var(--ink);}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--maroon); box-shadow:0 0 0 3px rgba(110,31,63,.12);}
+  textarea{min-height:62px; resize:vertical;}
+  .actions{display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;}
+  button{font-family:inherit; font-size:14px; padding:9px 16px; border-radius:7px; border:1px solid var(--maroon); background:var(--maroon); color:#fff; cursor:pointer; font-weight:500;}
+  button:hover{background:var(--maroon-dark);}
+  button.ghost{background:#fff; color:var(--maroon);}
+  button.ghost:hover{background:#faf0f3;}
+  .searchbar{display:flex; gap:8px; margin-bottom:12px;}
+  .searchbar input{flex:1;}
+  .olist{max-height:520px; overflow:auto; display:flex; flex-direction:column; gap:8px;}
+  .oitem{border:1px solid var(--line); border-radius:8px; padding:10px 12px; cursor:pointer; background:#fff; display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .oitem:hover{border-color:var(--maroon); background:#fcf7f9;}
+  .oitem .oid{font-weight:600; color:var(--maroon);}
+  .oitem .ometa{font-size:12px; color:var(--muted); text-align:left;}
+  .oitem .oname{font-size:13px;}
+  .empty{color:var(--muted); font-size:13px; text-align:center; padding:24px;}
+  .card{border:2px solid var(--maroon); border-radius:6px; overflow:hidden; background:#fff;}
+  .card .bartop{background:var(--maroon); color:#fff; text-align:center; font-weight:600; padding:8px; font-size:17px;}
+  .crow{display:grid; grid-template-columns:1fr 1fr; border-top:1.5px solid var(--maroon);}
+  .crow .lbl{background:var(--maroon); color:#fff; padding:7px; text-align:center; font-size:12.5px; border-inline-start:1.5px solid var(--maroon); display:flex; align-items:center; justify-content:center;}
+  .crow .val{padding:7px; text-align:center; font-size:14px; font-weight:600;}
+  .cband{background:var(--maroon); color:#fff; text-align:center; padding:7px; font-size:14px; border-top:1.5px solid var(--maroon);}
+  .cbody{padding:20px 14px; text-align:center; font-size:15px; line-height:1.9; min-height:80px; white-space:pre-wrap; font-weight:600;}
+  .cnotes{padding:18px 14px; text-align:center; font-size:15px; line-height:1.8; min-height:54px; white-space:pre-wrap; font-weight:600;}
+  .toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ok-bg); color:var(--ok); border:1px solid #bfe3cc; padding:10px 20px; border-radius:8px; font-size:14px; font-weight:500; opacity:0; transition:opacity .25s; pointer-events:none; z-index:50;}
+  .toast.show{opacity:1;} .toast.err{background:var(--err-bg); color:var(--err); border-color:#eecaca;}
+  .setup-warn{background:#fff7e6; border:1px solid #f0d18a; color:#7a5a10; padding:12px 14px; border-radius:8px; font-size:13px; margin:12px 18px 0; max-width:1180px; margin-inline:auto;}
+  @media print{ body{background:#fff;} .topbar,.no-print,.setup-warn{display:none !important;} .layout{display:block; padding:0;} .panel.preview{border:none; padding:0;} }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>لوحة إدخال الطلبات</h1>
+  <div style="display:flex; align-items:center; gap:12px;">
+    <span class="conn" id="conn">جارٍ الاتصال…</span>
+    <span class="stat" id="stat">— طلب</span>
+  </div>
+</div>
+
+<div class="setup-warn" id="setupWarn" style="display:none;">
+  ⚠️ لم يتم إعداد Firebase بعد. افتح ملف <b>index.html</b> وعدّل قيم <b>firebaseConfig</b> في أعلى الكود بمعلومات مشروعك من Firebase Console.
+</div>
+
+<div class="layout">
+  <div class="panel no-print">
+    <h2>بيانات الطلب</h2>
+    <div class="grid2">
+      <div class="field"><label>رقم الطلب</label><input id="f_id"></div>
+      <div class="field"><label>اسم العميل</label><input id="f_cust"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>رقم الهاتف</label><input id="f_phone"></div>
+      <div class="field"><label>التاريخ</label><input id="f_date"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>وقت استلام الطلب</label><input id="f_time"></div>
+      <div class="field"><label>اسم الموظف</label><input id="f_emp"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>طريقة الاستلام</label>
+        <select id="f_method"><option>توصيل</option><option>استلام من الفرع</option></select></div>
+      <div class="field"><label>منطقة التوصيل</label><input id="f_zone"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>التوصيل (المدينة)</label><input id="f_city"></div>
+      <div class="field"><label>نوع السدر</label><input id="f_sadr"></div>
+    </div>
+    <div class="field"><label>اسم الفرع</label><input id="f_branch"></div>
+    <div class="field"><label>الأصناف</label><textarea id="f_items"></textarea></div>
+    <div class="field"><label>الملاحظات</label><textarea id="f_notes"></textarea></div>
+    <div class="actions">
+      <button id="btnSave">حفظ الطلب</button>
+      <button class="ghost" id="btnNew">طلب جديد</button>
+      <button class="ghost" id="btnPrint">طباعة البطاقة</button>
+    </div>
+
+    <h2 style="margin-top:22px;">الطلبات المحفوظة</h2>
+    <div class="searchbar"><input id="search" placeholder="بحث برقم الطلب أو اسم العميل أو الهاتف..."></div>
+    <div class="olist" id="olist"><div class="empty">جارٍ التحميل…</div></div>
+  </div>
+
+  <div class="panel preview">
+    <h2 class="no-print">معاينة البطاقة</h2>
+    <div class="card" id="card">
+      <div class="bartop" id="c_id"></div>
+      <div class="crow"><div class="lbl">اسم العميل</div><div class="val" id="c_cust"></div></div>
+      <div class="crow"><div class="lbl">رقم الهاتف</div><div class="val" id="c_phone"></div></div>
+      <div class="crow"><div class="lbl">التاريخ</div><div class="val" id="c_date"></div></div>
+      <div class="crow"><div class="lbl">وقت استلام الطلب</div><div class="val" id="c_time"></div></div>
+      <div class="crow"><div class="lbl">اسم الموظف</div><div class="val" id="c_emp"></div></div>
+      <div class="crow"><div class="lbl">طريقة الاستلام</div><div class="val" id="c_method"></div></div>
+      <div class="crow"><div class="lbl">منطقة التوصيل في حال كان الطلب توصيل</div><div class="val" id="c_zone"></div></div>
+      <div class="crow"><div class="lbl">التوصيل</div><div class="val" id="c_city"></div></div>
+      <div class="crow"><div class="lbl">نوع السدر</div><div class="val" id="c_sadr"></div></div>
+      <div class="crow"><div class="lbl">اسم الفرع</div><div class="val" id="c_branch"></div></div>
+      <div class="cband">الأصناف</div>
+      <div class="cbody" id="c_items"></div>
+      <div class="cband">الملاحظات</div>
+      <div class="cnotes" id="c_notes"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, doc, setDoc, onSnapshot }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ====================================================================
+   ① ضع هنا إعدادات مشروعك من Firebase Console
+      (Project settings ▸ Your apps ▸ SDK setup ▸ Config)
+   ==================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyC07b-gJ6oTgEPz7myUrDgTd1V8KwpHbN0",
+  authDomain: "ayoubi-d7538.firebaseapp.com",
+  projectId: "ayoubi-d7538",
+  storageBucket: "ayoubi-d7538.firebasestorage.app",
+  messagingSenderId: "758400535794",
+  appId: "1:758400535794:web:fc2ed2237373f2ba8dd46b",
+  measurementId: "G-T2MQX58GS0"
+};
+const COLLECTION = "orders";
+/* ==================================================================== */
+
+const FIELDS=['id','cust','phone','date','time','emp','method','zone','city','sadr','branch','items','notes'];
+const cardMap={id:'c_id',cust:'c_cust',phone:'c_phone',date:'c_date',time:'c_time',emp:'c_emp',method:'c_method',zone:'c_zone',city:'c_city',sadr:'c_sadr',branch:'c_branch',items:'c_items',notes:'c_notes'};
+const $=id=>document.getElementById(id);
+const getForm=()=>{const o={};FIELDS.forEach(f=>o[f]=$('f_'+f).value.trim());return o;};
+const setForm=o=>{FIELDS.forEach(f=>$('f_'+f).value=o[f]||'');syncCard();};
+const syncCard=()=>FIELDS.forEach(f=>$(cardMap[f]).textContent=$('f_'+f).value);
+FIELDS.forEach(f=>$('f_'+f).addEventListener('input',syncCard));
+const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m,err){const t=$('toast');t.textContent=m;t.className='toast show'+(err?' err':'');setTimeout(()=>t.className='toast',1900);}
+function setConn(state,text){const c=$('conn');c.textContent=text;c.className='conn '+state;}
+
+let orders=[], db=null;
+
+function renderList(){
+  const q=$('search').value.trim().toLowerCase();
+  const list=$('olist');
+  const f=orders.filter(o=>!q||(o.id||'').toLowerCase().includes(q)||(o.cust||'').toLowerCase().includes(q)||(o.phone||'').toLowerCase().includes(q));
+  if(!f.length){list.innerHTML='<div class="empty">لا توجد طلبات مطابقة.</div>';return;}
+  list.innerHTML='';
+  f.forEach(o=>{
+    const d=document.createElement('div');d.className='oitem';
+    d.innerHTML=`<div><div class="oid">طلب #${esc(o.id)}</div><div class="oname">${esc(o.cust||'—')}</div></div><div class="ometa">${esc(o.date||'')}<br>${esc(o.phone||'')}</div>`;
+    d.onclick=()=>{setForm(o);toast('تم تحميل الطلب #'+o.id);};
+    list.appendChild(d);
+  });
+}
+const updateStat=()=>$('stat').textContent=orders.length+' طلب';
+
+async function saveOrder(){
+  const o=getForm();
+  if(!o.id){toast('أدخل رقم الطلب أولاً',true);return;}
+  if(!db){toast('قاعدة البيانات غير متصلة',true);return;}
+  o._ts=Date.now();
+  try{
+    await setDoc(doc(db,COLLECTION,o.id),o);
+    toast('تم حفظ الطلب #'+o.id);
+  }catch(e){toast('تعذّر الحفظ: '+e.code,true);}
+}
+function newOrder(){
+  const nums=orders.map(o=>parseInt(o.id)).filter(n=>!isNaN(n));
+  setForm({id:String(nums.length?Math.max(...nums)+1:1268),method:'توصيل'});
+  $('f_cust').focus();
+}
+
+$('btnSave').onclick=saveOrder;
+$('btnNew').onclick=newOrder;
+$('btnPrint').onclick=()=>window.print();
+$('search').addEventListener('input',renderList);
+
+setForm({id:'1268',method:'توصيل'});
+
+if(firebaseConfig.apiKey==="YOUR_API_KEY"){
+  $('setupWarn').style.display='block';
+  setConn('bad','غير مُعد');
+  $('olist').innerHTML='<div class="empty">أعدّ Firebase لعرض الطلبات.</div>';
+}else{
+  try{
+    const app=initializeApp(firebaseConfig);
+    db=getFirestore(app);
+    setConn('ok','متصل');
+    onSnapshot(collection(db,COLLECTION),snap=>{
+      orders=snap.docs.map(d=>d.data()).sort((a,b)=>(b._ts||0)-(a._ts||0));
+      renderList();updateStat();
+      if(!orders.length)$('olist').innerHTML='<div class="empty">لا توجد طلبات محفوظة بعد.</div>';
+    },err=>{setConn('bad','خطأ اتصال');toast('خطأ Firestore: '+err.code,true);});
+  }catch(e){setConn('bad','فشل');toast('فشل تهيئة Firebase',true);}
+}
+</script>
+</body>
+</html>
